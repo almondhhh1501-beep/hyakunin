@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>百人一首 暗記帖</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool, calm and focused
+   IDEA a karuta set on the tatami: yomifuda with the kami no ku, torifuda in hiragana, frames in the five colours
+   PICTURE the card itself, large and vertical, revealing or choosing the shimo no ku
+   COLOUR white ground, sumi ink, five-colour card frames, vermilion for marks
+   TYPE Zen Old Mincho for poems + Zen Kaku Gothic New for UI
+   LAYOUT tabs + colour chips across the top, card stage below; phone stacks card then buttons */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141210);--ink:light-dark(#1c1a17,#efebe4);--sub:light-dark(#6b655d,#a8a198);--line:light-dark(#e4dfd7,#34302b);--paper:light-dark(#fbf8f2,#1f1c19);--shu:light-dark(#c8382c,#ff7a6b);--ok:light-dark(#2e7d4f,#6fd39a);
+--blue:#2f6fb5;--pink:#de6f98;--yellow:#d9a51c;--green:#3b955a;--orange:#e5732a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+.mincho{font-family:"Zen Old Mincho","Hiragino Mincho ProN","Yu Mincho",serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(16px,4vw) 8px}
+.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;max-width:980px;margin:0 auto}
+h1{font:700 22px/1.1 "Zen Old Mincho",serif;margin:0 auto 0 0;letter-spacing:.04em}
+.tabs{display:flex;gap:4px;max-width:980px;margin:8px auto 0;overflow-x:auto;scrollbar-width:none}
+.tab{flex:none;border:0;background:none;padding:8px 12px;min-height:40px;border-radius:999px;font-weight:700;color:var(--sub)}
+.tab[aria-current=true]{background:var(--ink);color:var(--bg)}
+.tab .n{font-weight:400;font-size:13px;margin-left:4px}
+.chips{display:flex;gap:6px;max-width:980px;margin:8px auto 0;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:4px 12px;min-height:36px;display:flex;align-items:center;gap:6px;font-size:15px}
+.chip i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--paper);font-weight:700}
+main{max-width:980px;margin:0 auto;padding:20px max(16px,4vw) 60px}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--sub);font-size:14px;margin-bottom:12px}
+.stage{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:700px){.stage{grid-template-columns:minmax(0,1fr);gap:18px}}
+.yomi{position:relative;background:var(--paper);border:10px solid var(--c);border-radius:10px;padding:22px 20px;writing-mode:vertical-rl;font:500 27px/1.75 "Zen Old Mincho",serif;height:340px;display:flex;flex-direction:column;gap:6px;justify-self:center;box-shadow:0 2px 0 var(--line)}
+.yomi .au{font:400 15px/1.6 "Zen Kaku Gothic New",sans-serif;color:var(--sub);margin-block-start:auto;padding-block-start:14px;text-align:end}
+.yomi .shimo{color:var(--c)}
+.yomi .no{position:absolute;writing-mode:horizontal-tb;top:-6px;left:-6px;background:var(--c);color:#fff;font:700 13px/1 "Zen Kaku Gothic New",sans-serif;padding:5px 7px;border-radius:0 0 8px 0}
+@media(max-width:420px){.yomi{font-size:23px;height:300px;padding:18px 14px}}
+.side{display:grid;gap:14px;align-content:start}
+.kana{color:var(--sub);font-size:15px}
+.kimari{color:var(--shu);font-weight:700}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:1.5px solid var(--ink);background:var(--bg);border-radius:10px;padding:10px 18px;min-height:48px;font-weight:700;flex:1 1 140px}
+.btn.solid{background:var(--ink);color:var(--bg)}
+.btn.shu{border-color:var(--shu);color:var(--shu)}
+.btn:focus-visible,.tab:focus-visible,.chip:focus-visible,.tori:focus-visible,.row:focus-visible{outline:3px solid var(--shu);outline-offset:2px}
+.star{border:0;background:none;font-size:22px;line-height:1;width:44px;height:44px;color:var(--sub)}
+.star[aria-pressed=true]{color:var(--shu)}
+.reveal{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:12px}
+.toris{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:460px}
+.tori{background:var(--paper);border:6px solid var(--c);border-radius:8px;padding:10px 4px;display:flex;justify-content:center;min-height:150px;position:relative}
+.tori span{writing-mode:vertical-rl;font:500 19px/1.25 "Zen Old Mincho",serif;letter-spacing:.02em;white-space:pre}
+.tori.big span{font-size:24px}
+.tori.right{outline:4px solid var(--ok);outline-offset:2px}
+.tori.wrong{opacity:.45}
+.tori.picked.wrong{opacity:1;outline:4px dashed var(--shu);outline-offset:2px}
+@media(max-width:420px){.tori span{font-size:16px}.toris{gap:6px}}
+.prompt-k{font:700 clamp(48px,14vw,84px)/1 "Zen Old Mincho",serif;color:var(--shu);padding:18px 0 6px;letter-spacing:.06em}
+.fb{font-weight:700;font-size:18px}
+.fb.ok{color:var(--ok)}.fb.ng{color:var(--shu)}
+details{border:1px solid var(--line);border-radius:10px;padding:0 14px;background:var(--bg)}
+summary{cursor:pointer;font-weight:700;padding:12px 0;min-height:44px}
+details p{margin:0 0 12px}
+.lbl{font-size:13px;color:var(--sub);display:block}
+a{color:var(--ink)}
+.search{width:100%;font-size:16px;padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-bottom:12px}
+.list{display:grid;gap:0;border-top:1px solid var(--line)}
+.item{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:2.6em 14px minmax(0,1fr);gap:10px;align-items:center;border:0;background:none;text-align:left;padding:10px 0;min-height:56px}
+.row .num{color:var(--sub);font-size:14px;text-align:right}
+.row .dot{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.row .t{font:500 17px/1.4 "Zen Old Mincho",serif}
+.row .t small{display:block;font:400 13px/1.4 "Zen Kaku Gothic New",sans-serif;color:var(--sub)}
+.empty{padding:40px 0;color:var(--sub);text-align:center}
+.detail{display:grid;grid-template-columns:auto minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:700px){.detail{grid-template-columns:minmax(0,1fr);gap:20px}}
+.detail h2{font:700 30px/1.15 "Zen Old Mincho",serif;margin:0}
+.info{display:grid;gap:16px}
+.info section p{margin:2px 0 0}
+.nav{display:flex;justify-content:space-between;gap:8px;margin-bottom:14px}
+.nav .btn{flex:0 1 auto;min-height:44px;padding:8px 14px}
+.note{font-size:13px;color:var(--sub);margin-top:24px}
+@media(prefers-reduced-motion:no-preference){.reveal,.tori{animation:up .25s ease-out}@keyframes up{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>百人一首 暗記帖</h1></div>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="chips" id="chips"></div>
+</header>
+<main id="main"></main>
+<script>
+{
+const RAW=`1|秋の田の かりほの庵の 苫をあらみ|わが衣手は 露にぬれつつ|あきのたの かりほのいほの とまをあらみ|わがころもでは つゆにぬれつつ|天智天皇|てんじてんのう|秋の田の仮小屋は、屋根の苫の編み目が粗いので、番をする私の袖は夜露にぬれ続けている。|稲の刈り入れ時、田の番をする仮小屋で夜を明かす農民の苦労を、天皇が思いやった歌として伝わる。寂しい秋の夜と冷たい露が情景の中心。
+2|春過ぎて 夏来にけらし 白妙の|衣ほすてふ 天の香具山|はるすぎて なつきにけらし しろたへの|ころもほすてふ あまのかぐやま|持統天皇|じとうてんのう|春が過ぎて夏が来たらしい。夏になると白い衣を干すという天の香具山に、真っ白な衣が干してあるよ。|藤原京から見える香具山の新緑と、干された白い衣のくっきりした色の対比。季節の移り変わりを明るく詠んだ歌。
+3|あしびきの 山鳥の尾の しだり尾の|ながながし夜を ひとりかも寝む|あしびきの やまどりのをの しだりをの|ながながしよを ひとりかもねむ|柿本人麻呂|かきのもとのひとまろ|山鳥の垂れ下がった尾のように長い長い秋の夜を、私はひとりさびしく寝るのだろうか。|山鳥は雌雄が谷を隔てて別々に寝ると言われた。「の」を重ねて長い尾＝長い夜を表し、恋人に会えない独り寝の寂しさを強調。
+4|田子の浦に うち出でてみれば 白妙の|富士の高嶺に 雪は降りつつ|たごのうらに うちいでてみれば しろたへの|ふじのたかねに ゆきはふりつつ|山部赤人|やまべのあかひと|田子の浦に出て眺めると、真っ白な富士山の高い峰に、今も雪が降り続いている。|駿河の海辺から仰ぐ雪の富士。青い海と白い富士の雄大な景色を詠んだ叙景歌の代表。
+5|奥山に 紅葉踏みわけ 鳴く鹿の|声聞く時ぞ 秋は悲しき|おくやまに もみぢふみわけ なくしかの|こゑきくときぞ あきはかなしき|猿丸大夫|さるまるだゆう|奥深い山で、散り敷いた紅葉を踏み分けて鳴く鹿の声を聞くとき、秋はいっそう悲しく感じられる。|雄鹿が雌鹿を求めて鳴く声は秋の寂しさの象徴。人けのない山奥に、落ち葉の音と鹿の声が響く情景。
+6|かささぎの 渡せる橋に 置く霜の|白きを見れば 夜ぞ更けにける|かささぎの わたせるはしに おくしもの|しろきをみれば よぞふけにける|中納言家持|ちゅうなごんやかもち|かささぎが翼を連ねて天の川に渡したという橋（宮中の階段）に降りた霜の白さを見ると、夜もすっかり更けたことだ。|七夕伝説でかささぎが織姫と彦星のために架ける橋を、冬の夜空や宮中の階段に重ねた幻想的な歌。
+7|天の原 ふりさけ見れば 春日なる|三笠の山に 出でし月かも|あまのはら ふりさけみれば かすがなる|みかさのやまに いでしつきかも|安倍仲麿|あべのなかまろ|大空をはるかに仰ぎ見ると月が出ている。あれは故郷の春日にある三笠山に昇った月と同じ月なのだなあ。|遣唐使として唐に渡り、帰国の送別の宴で詠んだと伝わる。異国で見る月に奈良の故郷を重ねた望郷の歌。結局帰国はかなわなかった。
+8|わが庵は 都のたつみ しかぞすむ|世をうぢ山と 人はいふなり|わがいほは みやこのたつみ しかぞすむ|よをうぢやまと ひとはいふなり|喜撰法師|きせんほうし|私の庵は都の東南にあり、このように心静かに暮らしている。それなのに世間の人は、私が世を憂いて宇治山に住んでいると言うようだ。|「宇治」と「憂し」の掛詞。世間の噂を軽く受け流す、隠者のゆとりある暮らしぶりが見える。
+9|花の色は うつりにけりな いたづらに|わが身世にふる ながめせしまに|はなのいろは うつりにけりな いたづらに|わがみよにふる ながめせしまに|小野小町|おののこまち|桜の花の色は、長雨が降る間にむなしく色あせてしまった。私の美しさも、物思いにふけって過ごすうちに衰えてしまった。|「ふる（降る・経る）」「ながめ（長雨・眺め）」の掛詞。散りゆく桜と自身の容色の衰えを重ねた、美女小町の嘆き。
+10|これやこの 行くも帰るも 別れては|知るも知らぬも 逢坂の関|これやこの ゆくもかへるも わかれては|しるもしらぬも あふさかのせき|蝉丸|せみまる|これがあの、都から出て行く人も帰る人も、知っている人も知らない人も、別れてはまた会うという逢坂の関なのだなあ。|京と東国の境の関所。人々が行き交う様子を対句のリズムで描き、出会いと別れの無常を感じさせる。
+11|わたの原 八十島かけて 漕ぎ出でぬと|人には告げよ 海人の釣舟|わたのはら やそしまかけて こぎいでぬと|ひとにはつげよ あまのつりぶね|参議篁|さんぎたかむら|大海原の多くの島々を目指して漕ぎ出していったと、都の人々に伝えておくれ、漁師の釣り舟よ。|小野篁が遣唐副使を拒んで隠岐に流される時の歌。果てしない海へ船出する孤独と、都への思いがにじむ。
+12|天つ風 雲の通ひ路 吹きとぢよ|をとめの姿 しばしとどめむ|あまつかぜ くものかよひぢ ふきとぢよ|をとめのすがた しばしとどめむ|僧正遍昭|そうじょうへんじょう|空を吹く風よ、天女が帰っていく雲の中の通り道を吹き閉ざしておくれ。天女のように美しい舞姫の姿を、もう少しとどめておきたいから。|宮中の五節の舞を舞う少女たちを天女に見立てた歌。舞が終わって去っていくのを惜しむ華やかな情景。
+13|筑波嶺の 峰より落つる みなの川|恋ぞつもりて 淵となりぬる|つくばねの みねよりおつる みなのがは|こひぞつもりて ふちとなりぬる|陽成院|ようぜいいん|筑波山の峰から流れ落ちるみなの川がやがて深い淵となるように、私の恋心も積もり積もって深い淵のようになってしまった。|細い流れが深い淵になる様子に、少しずつ募っていった恋を重ねた歌。のちに妻となる綏子内親王に贈った。
+14|陸奥の しのぶもぢずり 誰ゆゑに|乱れそめにし われならなくに|みちのくの しのぶもぢずり たれゆゑに|みだれそめにし われならなくに|河原左大臣|かわらのさだいじん|陸奥のしのぶもじずりの乱れ模様のように、私の心は乱れ始めた。いったい誰のせいだろう。私のせいではない、あなたのせいなのに。|「しのぶもぢずり」は福島の信夫地方の乱れ模様の染め物。恋に乱れる心を布の模様にたとえた。
+15|君がため 春の野に出でて 若菜つむ|わが衣手に 雪は降りつつ|きみがため はるののにいでて わかなつむ|わがころもでに ゆきはふりつつ|光孝天皇|こうこうてんのう|あなたのために春の野に出て若菜を摘んでいる私の袖に、雪がしきりに降りかかっている。|若菜は食べると長生きできるとされた。雪の中で人を思って若菜を摘む、やさしく清らかな情景。
+16|立ち別れ いなばの山の 峰に生ふる|まつとし聞かば 今帰り来む|たちわかれ いなばのやまの みねにおふる|まつとしきかば いまかへりこむ|中納言行平|ちゅうなごんゆきひら|あなたと別れて因幡の国へ行くが、因幡山の峰に生える松のように、あなたが「待つ」と聞いたなら、すぐにでも帰ってこよう。|因幡守として赴任する時の送別の歌。「いなば（因幡・往なば）」「まつ（松・待つ）」の掛詞。いなくなった猫が帰るおまじないにも使われた。
+17|ちはやぶる 神代も聞かず 竜田川|からくれなゐに 水くくるとは|ちはやぶる かみよもきかず たつたがは|からくれなゐに みづくくるとは|在原業平朝臣|ありわらのなりひらあそん|不思議なことが多かった神代にも聞いたことがない。竜田川が紅葉で水を真っ赤な絞り染めにするなんて。|屏風絵を見て詠んだ歌。紅葉が川面を流れる様子を、鮮やかな紅色の絞り染めに見立てた。
+18|住の江の 岸に寄る波 よるさへや|夢の通ひ路 人目よくらむ|すみのえの きしによるなみ よるさへや|ゆめのかよひぢ ひとめよくらむ|藤原敏行朝臣|ふじわらのとしゆきあそん|住の江の岸に寄る波のように、昼だけでなく夜の夢の中の通い路でさえ、あなたはどうして人目を避けるのだろう。|「寄る」と「夜」を響かせる。夢でさえ恋人に会えないもどかしさを、寄せては返す波の情景に重ねた。
+19|難波潟 短き蘆の ふしの間も|逢はでこの世を 過ぐしてよとや|なにはがた みじかきあしの ふしのまも|あはでこのよを すぐしてよとや|伊勢|いせ|難波潟の蘆の短い節と節の間ほどのわずかな時間さえ、あなたに会わずにこの一生を過ごせと言うのですか。|大阪湾の干潟に生える蘆の情景。「よ」は節と節の間と「世」の掛詞。冷たくなった恋人への切ない訴え。
+20|わびぬれば 今はた同じ 難波なる|みをつくしても 逢はむとぞ思ふ|わびぬれば いまはたおなじ なにはなる|みをつくしても あはむとぞおもふ|元良親王|もとよししんのう|噂が立って思い悩んでいるのだから、今はもうどうなっても同じこと。難波の澪標のように、この身を尽くしてでもあなたに会いたい。|「みをつくし」は船の水路を示す杭（澪標）と「身を尽くし」の掛詞。許されない恋が知られた後の激しい決意。
+21|今来むと いひしばかりに 長月の|有明の月を 待ち出でつるかな|いまこむと いひしばかりに ながつきの|ありあけのつきを まちいでつるかな|素性法師|そせいほうし|「すぐに行く」とあなたが言ったばかりに、九月の長い夜を待ち続けて、とうとう明け方の月が出るまで待ってしまった。|男性の作者が女性の立場で詠んだ歌。来ない人を待ち続け、夜明けの空に残る月を見上げる寂しさ。
+22|吹くからに 秋の草木の しをるれば|むべ山風を 嵐といふらむ|ふくからに あきのくさきの しをるれば|むべやまかぜを あらしといふらむ|文屋康秀|ふんやのやすひで|吹くとすぐに秋の草木がしおれてしまうので、なるほど山から吹く風を「荒し」、つまり「嵐」というのだろう。|「山」と「風」で「嵐」になるという漢字遊びの歌。秋の野を吹き荒れる風の情景を機知で詠んだ。
+23|月見れば ちぢにものこそ 悲しけれ|わが身ひとつの 秋にはあらねど|つきみれば ちぢにものこそ かなしけれ|わがみひとつの あきにはあらねど|大江千里|おおえのちさと|月を見ると、さまざまに物悲しくなる。私ひとりのために来た秋ではないのだけれど。|「ちぢ（千々）」と「ひとつ」の対比が見事。秋の夜長に月を見上げて物思いにふける情景。
+24|このたびは 幣も取りあへず 手向山|紅葉の錦 神のまにまに|このたびは ぬさもとりあへず たむけやま|もみぢのにしき かみのまにまに|菅家|かんけ|今度の旅は急なことで、神に捧げる幣も用意できなかった。手向山の錦のような紅葉を幣として、神のお心のままにお受け取りください。|菅原道真が宇多上皇の旅のお供をした時の歌。「たび（度・旅）」の掛詞。山一面の紅葉を錦の織物にたとえた。
+25|名にし負はば 逢坂山の さねかづら|人に知られで くるよしもがな|なにしおはば あふさかやまの さねかづら|ひとにしられで くるよしもがな|三条右大臣|さんじょうのうだいじん|「逢う」坂山の「さ寝」かずらという名を持つなら、そのつるを手繰るように、人に知られずにあなたのもとへ来る方法があればいいのに。|さねかずらはつる草。「くる（来る・繰る）」の掛詞。人目を忍ぶ恋の歌で、さねかずらを添えて贈ったという。
+26|小倉山 峰のもみぢ葉 心あらば|今ひとたびの みゆき待たなむ|をぐらやま みねのもみぢば こころあらば|いまひとたびの みゆきまたなむ|貞信公|ていしんこう|小倉山の峰の紅葉よ、もし心があるなら、もう一度天皇のお出ましがあるまで散らずに待っていてほしい。|宇多上皇が小倉山の紅葉を見て「醍醐天皇にも見せたい」と言ったのを受けた歌。京都・嵯峨の紅葉の名所。
+27|みかの原 わきて流るる 泉川|いつ見きとてか 恋しかるらむ|みかのはら わきてながるる いづみがは|いつみきとてか こひしかるらむ|中納言兼輔|ちゅうなごんかねすけ|みかの原を分けて湧き流れる泉川よ。いつ見たというわけでもないのに、どうしてこんなに恋しいのだろう。|噂で聞くだけで、まだ会ったこともない人への恋。「泉（いづみ）」と「いつ見」を響かせた。
+28|山里は 冬ぞ寂しさ まさりける|人目も草も かれぬと思へば|やまざとは ふゆぞさびしさ まさりける|ひとめもくさも かれぬとおもへば|源宗于朝臣|みなもとのむねゆきあそん|山里はいつも寂しいが、冬は特に寂しさがまさる。訪ねてくる人も途絶え、草も枯れてしまうと思うと。|「かれ（離れ・枯れ）」の掛詞。人の訪れも草の緑もなくなった冬の山里の情景。
+29|心あてに 折らばや折らむ 初霜の|置きまどはせる 白菊の花|こころあてに をらばやをらむ はつしもの|おきまどはせる しらぎくのはな|凡河内躬恒|おおしこうちのみつね|当て推量で折るなら折ってみようか。初霜が真っ白に降りて、霜か花か見分けがつかなくなっている白菊の花を。|一面の初霜と白菊が溶け合う、白一色の晩秋の朝の庭の情景。
+30|有明の つれなく見えし 別れより|暁ばかり 憂きものはなし|ありあけの つれなくみえし わかれより|あかつきばかり うきものはなし|壬生忠岑|みぶのただみね|有明の月がそっけなく見えた、あの冷たい別れの時から、夜明け前ほどつらいものはなくなった。|夜明けの空に残る月の下での恋人との別れ。それ以来、明け方が来るたびにつらさを思い出す。
+31|朝ぼらけ 有明の月と 見るまでに|吉野の里に 降れる白雪|あさぼらけ ありあけのつきと みるまでに|よしののさとに ふれるしらゆき|坂上是則|さかのうえのこれのり|夜がほのぼのと明けるころ、有明の月の光かと思うほどに、吉野の里に白く降り積もっている雪よ。|大和の吉野で迎えた冬の明け方。外が明るいので月かと思ったら一面の雪だった、という静かで美しい驚き。
+32|山川に 風のかけたる しがらみは|流れもあへぬ 紅葉なりけり|やまがはに かぜのかけたる しがらみは|ながれもあへぬ もみぢなりけり|春道列樹|はるみちのつらき|山の中の川に風がかけたしがらみ（柵）は、流れきれずにたまっている紅葉だったのだなあ。|しがらみは川の流れをせき止める柵。散った紅葉が川にたまる様子を、風が作った柵に見立てた。
+33|久方の 光のどけき 春の日に|しづ心なく 花の散るらむ|ひさかたの ひかりのどけき はるのひに|しづごころなく はなのちるらむ|紀友則|きのとものり|日の光がのどかな春の日に、どうして桜の花は落ち着いた心もなく、あわただしく散っていくのだろう。|うららかな春の日差しの中、はらはらと散る桜。のどかさと慌ただしさの対比が美しい名歌。
+34|誰をかも 知る人にせむ 高砂の|松も昔の 友ならなくに|たれをかも しるひとにせむ たかさごの|まつもむかしの ともならなくに|藤原興風|ふじわらのおきかぜ|年老いた私は、誰を親しい友としようか。長寿の高砂の松でさえ、昔からの友ではないのに。|友人が皆亡くなり取り残された老人の孤独。播磨の高砂の松は長寿の象徴。
+35|人はいさ 心も知らず ふるさとは|花ぞ昔の 香ににほひける|ひとはいさ こころもしらず ふるさとは|はなぞむかしの かににほひける|紀貫之|きのつらゆき|人の心は変わったかどうか、さあわかりません。でも昔なじみのこの里では、梅の花だけは昔と同じ香りで咲き匂っています。|久しぶりに訪れた宿の主人に皮肉を言われて返した歌。変わらない梅の香と、移ろう人の心の対比。
+36|夏の夜は まだ宵ながら 明けぬるを|雲のいづこに 月宿るらむ|なつのよは まだよひながら あけぬるを|くものいづこに つきやどるらむ|清原深養父|きよはらのふかやぶ|夏の夜は短く、まだ宵のうちだと思っているうちに明けてしまった。月は西の山に沈む暇もなく、雲のどこに宿っているのだろう。|夏の短夜を、月が沈みきれずに雲に隠れていると見立てたユーモラスな歌。
+37|白露に 風の吹きしく 秋の野は|つらぬきとめぬ 玉ぞ散りける|しらつゆに かぜのふきしく あきののは|つらぬきとめぬ たまぞちりける|文屋朝康|ふんやのあさやす|草の上の白露に風がしきりに吹きつける秋の野は、糸を通していない真珠が散り乱れているようだ。|風に吹かれて草葉の露がきらきら飛び散る情景を、ばらばらの真珠にたとえた。
+38|忘らるる 身をば思はず 誓ひてし|人の命の 惜しくもあるかな|わすらるる みをばおもはず ちかひてし|ひとのいのちの をしくもあるかな|右近|うこん|あなたに忘れられる私のことは何とも思わない。ただ、神に永遠の愛を誓ったあなたが、誓いを破った罰で命を落とすのが惜しいのです。|心変わりした恋人への、皮肉とも本心ともとれる歌。誓いを破れば神罰が下ると信じられていた。
+39|浅茅生の 小野の篠原 しのぶれど|あまりてなどか 人の恋しき|あさぢふの をののしのはら しのぶれど|あまりてなどか ひとのこひしき|参議等|さんぎひとし|浅茅の生えた野の篠原の「しの」ではないが、忍んでこらえているけれど、こらえきれずに、どうしてこんなにあなたが恋しいのだろう。|背の低い茅や篠竹が茂る野の情景から、「しのぶ（忍ぶ）」恋心を導く。
+40|しのぶれど 色に出でにけり わが恋は|ものや思ふと 人の問ふまで|しのぶれど いろにいでにけり わがこひは|ものやおもふと ひとのとふまで|平兼盛|たいらのかねもり|隠していたけれど、顔色に出てしまった私の恋は。「何か物思いをしているの」と人が尋ねるほどに。|天徳内裏歌合で41番の歌と「忍ぶ恋」の題で競い、勝ったとされる名勝負の歌。
+41|恋すてふ わが名はまだき 立ちにけり|人知れずこそ 思ひそめしか|こひすてふ わがなはまだき たちにけり|ひとしれずこそ おもひそめしか|壬生忠見|みぶのただみ|恋をしているという私の噂は、早くも立ってしまった。誰にも知られないよう、ひそかに思い始めたばかりなのに。|40番と歌合で競って負けた歌。負けた忠見が悔しさのあまり病になったという伝説もある。
+42|契りきな かたみに袖を しぼりつつ|末の松山 波越さじとは|ちぎりきな かたみにそでを しぼりつつ|すゑのまつやま なみこさじとは|清原元輔|きよはらのもとすけ|約束しましたよね。互いに涙で濡れた袖をしぼりながら、末の松山を波が越すことがないように、決して心変わりはしないと。|心変わりした女性に、友人に代わって贈った歌。末の松山を波が越すのはあり得ないことのたとえ。作者は清少納言の父。
+43|逢ひ見ての のちの心に くらぶれば|昔はものを 思はざりけり|あひみての のちのこころに くらぶれば|むかしはものを おもはざりけり|権中納言敦忠|ごんちゅうなごんあつただ|あなたと結ばれた後の恋しく切ない気持ちに比べれば、それ以前の物思いなど、何も悩んでいないのと同じだった。|恋が実ったあと、かえって思いが深まり苦しくなる心を詠んだ歌。
+44|逢ふことの 絶えてしなくは なかなかに|人をも身をも 恨みざらまし|あふことの たえてしなくは なかなかに|ひとをもみをも うらみざらまし|中納言朝忠|ちゅうなごんあさただ|もし会うということがまったくないのなら、かえってあの人の冷たさも、自分の不運も恨んだりしないだろうに。|なまじ会えるからこそ苦しい、という恋の逆説を詠んだ歌。
+45|あはれとも いふべき人は 思ほえで|身のいたづらに なりぬべきかな|あはれとも いふべきひとは おもほえで|みのいたづらに なりぬべきかな|謙徳公|けんとくこう|私を気の毒だと言ってくれそうな人も思い浮かばないまま、私はむなしく死んでしまうに違いない。|冷たくなった恋人に向けて、恋に破れた嘆きを大げさに訴えた歌。
+46|由良の門を 渡る舟人 かぢを絶え|ゆくへも知らぬ 恋の道かな|ゆらのとを わたるふなびと かぢをたえ|ゆくへもしらぬ こひのみちかな|曾禰好忠|そねのよしただ|由良の海峡を渡る船頭が舵をなくして漂うように、行く先もわからない私の恋の道だなあ。|潮の流れの速い海峡で舵を失った小舟の不安を、先の見えない恋に重ねた。
+47|八重葎 しげれる宿の さびしきに|人こそ見えね 秋は来にけり|やへむぐら しげれるやどの さびしきに|ひとこそみえね あきはきにけり|恵慶法師|えぎょうほうし|雑草が幾重にも生い茂っている寂しい家に、訪ねてくる人は誰もいないが、秋だけはやって来たのだなあ。|かつて栄えた河原院（14番・源融の邸宅）が荒れ果てた姿。人は来ないが季節だけは巡ってくる無常感。
+48|風をいたみ 岩うつ波の おのれのみ|くだけてものを 思ふころかな|かぜをいたみ いはうつなみの おのれのみ|くだけてものを おもふころかな|源重之|みなもとのしげゆき|風が激しいので岩に打ちつける波が自分だけ砕けるように、あなたはびくともしないのに、私だけが心も砕けて思い悩むこのごろだ。|冷たい恋人を動かない岩に、自分を砕け散る波にたとえた。激しい波しぶきの情景。
+49|みかきもり 衛士のたく火の 夜は燃え|昼は消えつつ ものをこそ思へ|みかきもり ゑじのたくひの よるはもえ|ひるはきえつつ ものをこそおもへ|大中臣能宣朝臣|おおなかとみのよしのぶあそん|宮中の門を守る衛士のかがり火が夜は燃えて昼は消えるように、私の恋心も夜は燃え上がり、昼は消え入るように沈んで思い悩んでいる。|宮中の夜を照らすかがり火の情景に、昼と夜で揺れ動く恋心を重ねた。
+50|君がため 惜しからざりし 命さへ|長くもがなと 思ひけるかな|きみがため をしからざりし いのちさへ|ながくもがなと おもひけるかな|藤原義孝|ふじわらのよしたか|あなたに会うためなら惜しくないと思っていた命さえ、会えた今は、長くあってほしいと思うようになった。|恋人と初めて会った翌朝に贈った後朝（きぬぎぬ）の歌。作者は21歳の若さで亡くなった。
+51|かくとだに えやはいぶきの さしも草|さしも知らじな 燃ゆる思ひを|かくとだに えやはいぶきの さしもぐさ|さしもしらじな もゆるおもひを|藤原実方朝臣|ふじわらのさねかたあそん|これほど恋しいとさえ言えないのだから、伊吹山のさしも草（もぐさ）のように燃える私の思いを、あなたはそれほどとは知らないでしょうね。|「いぶき（言ふ・伊吹）」「思ひ（火）」の掛詞。お灸のもぐさがじりじり燃えるように、秘めた恋が燃える。
+52|明けぬれば 暮るるものとは 知りながら|なほ恨めしき 朝ぼらけかな|あけぬれば くるるものとは しりながら|なほうらめしき あさぼらけかな|藤原道信朝臣|ふじわらのみちのぶあそん|夜が明ければまた日が暮れて、あなたに会えるとわかってはいるけれど、それでもやはり別れの夜明けは恨めしい。|恋人と過ごした夜が明け、帰らなければならない朝。ほのかに明るむ空を恨めしく見上げる後朝の歌。
+53|嘆きつつ ひとり寝る夜の 明くる間は|いかに久しき ものとかは知る|なげきつつ ひとりぬるよの あくるまは|いかにひさしき ものとかはしる|右大将道綱母|うだいしょうみちつなのはは|あなたが来ないのを嘆きながら一人で寝る夜が明けるまでの時間が、どれほど長いものか、あなたはご存知でしょうか。|夫の藤原兼家が他の女性のもとへ通っていた時に贈った歌。作者は『蜻蛉日記』を書いた。
+54|忘れじの 行く末までは かたければ|今日を限りの 命ともがな|わすれじの ゆくすゑまでは かたければ|けふをかぎりの いのちともがな|儀同三司母|ぎどうさんしのはは|「いつまでも忘れない」というあなたの言葉が遠い未来まで続くとは信じがたいので、幸せな今日を最後に命が終わってほしい。|結婚したばかりの頃の歌。幸せの絶頂ゆえに、心変わりを恐れる切ない思い。
+55|滝の音は 絶えて久しく なりぬれど|名こそ流れて なほ聞こえけれ|たきのおとは たえてひさしく なりぬれど|なこそながれて なほきこえけれ|大納言公任|だいなごんきんとう|滝の水音が絶えてから長い年月がたったが、その名声だけは今も流れ伝わって聞こえてくる。|京都・大覚寺の、水が枯れた滝の跡で詠んだ歌。「な」の音が多くリズムが良い。
+56|あらざらむ この世のほかの 思ひ出に|今ひとたびの 逢ふこともがな|あらざらむ このよのほかの おもひでに|いまひとたびの あふこともがな|和泉式部|いずみしきぶ|私はもうすぐこの世を去るでしょう。あの世への思い出に、せめてもう一度だけあなたに会いたい。|病床で恋人に贈った歌。情熱の歌人・和泉式部の激しい思いがこもる。
+57|めぐり逢ひて 見しやそれとも 分かぬ間に|雲隠れにし 夜半の月かな|めぐりあひて みしやそれとも わかぬまに|くもがくれにし よはのつきかな|紫式部|むらさきしきぶ|久しぶりに会えたのに、あの人かどうか見分けがつかないうちに帰ってしまった。まるで雲に隠れた夜中の月のように。|幼なじみとの再会があっという間だった名残惜しさ。友人を月にたとえた。『源氏物語』の作者。
+58|有馬山 猪名の笹原 風吹けば|いでそよ人を 忘れやはする|ありまやま ゐなのささはら かぜふけば|いでそよひとを わすれやはする|大弐三位|だいにのさんみ|有馬山のそばの猪名の笹原に風が吹くと、笹がそよそよと鳴る。そうですよ、どうしてあなたを忘れたりしましょうか。|「心変わりしていないか心配だ」と言ってきた男への返事。笹の「そよ」を「そうよ」に掛けた。紫式部の娘。
+59|やすらはで 寝なましものを さ夜更けて|かたぶくまでの 月を見しかな|やすらはで ねなましものを さよふけて|かたぶくまでの つきをみしかな|赤染衛門|あかぞめえもん|来ないとわかっていたら、ためらわずに寝てしまったのに。あなたを待って夜が更け、西に傾くまで月を見てしまった。|来ると言って来なかった男への歌。姉妹のために代作したといわれる。待ちぼうけの夜の情景。
+60|大江山 いく野の道の 遠ければ|まだふみも見ず 天の橋立|おほえやま いくののみちの とほければ|まだふみもみず あまのはしだて|小式部内侍|こしきぶのないし|大江山を越え、生野を通って行く道は遠いので、まだ天の橋立を踏んでみたこともないし、母からの手紙も見ていません。|「母の和泉式部に代作してもらうのでは」とからかわれ、即座に返した歌。「ふみ（踏み・文）」「いく（行く・生野）」の掛詞。
+61|いにしへの 奈良の都の 八重桜|けふ九重に にほひぬるかな|いにしへの ならのみやこの やへざくら|けふここのへに にほひぬるかな|伊勢大輔|いせのたいふ|昔の奈良の都の八重桜が、今日はこの九重の宮中で、ひときわ美しく咲き匂っていることだ。|奈良から献上された八重桜を受け取る役で、即興で詠んだ歌。「いにしへ／けふ」「八重／九重」の対比が見事。
+62|夜をこめて 鳥のそら音は はかるとも|よに逢坂の 関はゆるさじ|よをこめて とりのそらねは はかるとも|よにあふさかの せきはゆるさじ|清少納言|せいしょうなごん|夜のうちに鶏の鳴きまねをしてだまそうとしても、函谷関ならともかく、私とあなたの逢坂の関は決して通しませんよ。|鶏の鳴きまねで関所の門を開けさせた中国の故事を踏まえた機知の歌。『枕草子』の作者。
+63|今はただ 思ひ絶えなむ とばかりを|人づてならで いふよしもがな|いまはただ おもひたえなむ とばかりを|ひとづてならで いふよしもがな|左京大夫道雅|さきょうのだいぶみちまさ|今となってはもう、あなたをあきらめますということだけでも、人づてではなく直接言う方法があればいいのに。|天皇の娘との恋が許されず、引き裂かれた時の歌。会うことさえ禁じられた悲恋。
+64|朝ぼらけ 宇治の川霧 たえだえに|あらはれわたる 瀬々の網代木|あさぼらけ うぢのかはぎり たえだえに|あらはれわたる せぜのあじろぎ|権中納言定頼|ごんちゅうなごんさだより|夜がほのぼのと明けるころ、宇治川にたちこめていた霧がとぎれとぎれに晴れていき、川瀬に立てられた網代木が次々と姿を現してくる。|網代は冬に魚をとる仕掛け。冬の早朝、霧が晴れていく宇治川の幻想的な風景。
+65|恨みわび ほさぬ袖だに あるものを|恋に朽ちなむ 名こそ惜しけれ|うらみわび ほさぬそでだに あるものを|こひにくちなむ なこそをしけれ|相模|さがみ|恨み悲しんで、涙で乾く間もない袖さえ朽ちてしまいそうなのに、この恋のせいで私の評判まで朽ちてしまうのが惜しい。|冷たい恋人を恨む涙と、恋の噂で傷つく名誉を嘆く歌。
+66|もろともに あはれと思へ 山桜|花よりほかに 知る人もなし|もろともに あはれとおもへ やまざくら|はなよりほかに しるひともなし|前大僧正行尊|さきのだいそうじょうぎょうそん|山桜よ、私がお前をいとしく思うように、お前も私をいとしいと思っておくれ。山奥では花のほかに私の心を知る者はいないのだから。|大峰山での厳しい修行中、思いがけず出会った山桜に語りかけた歌。
+67|春の夜の 夢ばかりなる 手枕に|かひなく立たむ 名こそ惜しけれ|はるのよの ゆめばかりなる たまくらに|かひなくたたむ なこそをしけれ|周防内侍|すおうのないし|春の夜の夢のようなはかない戯れで、あなたの腕を枕にしたばかりに、つまらない噂が立つのは惜しいことです。|「枕がほしい」とつぶやいた作者に、男性が御簾の下から腕を差し出した時の当意即妙の返し。「かひな（腕）」を掛ける。
+68|心にも あらで憂き世に ながらへば|恋しかるべき 夜半の月かな|こころにも あらでうきよに ながらへば|こひしかるべき よはのつきかな|三条院|さんじょういん|心ならずもこのつらい世の中に生きながらえたなら、きっと恋しく思い出すに違いない、今夜の夜中の月だなあ。|目の病と退位を前にした天皇の歌。宮中で見上げる美しい月に、悲しみが重なる。
+69|嵐吹く 三室の山の もみぢ葉は|竜田の川の 錦なりけり|あらしふく みむろのやまの もみぢばは|たつたのかはの にしきなりけり|能因法師|のういんほうし|嵐が吹き散らした三室山の紅葉は、竜田川の水面を覆い、まるで錦の織物のようだ。|奈良の三室山と竜田川はどちらも紅葉の名所。川面を埋める紅葉の鮮やかな情景。
+70|さびしさに 宿を立ち出でて ながむれば|いづこも同じ 秋の夕暮れ|さびしさに やどをたちいでて ながむれば|いづこもおなじ あきのゆふぐれ|良暹法師|りょうぜんほうし|寂しさに耐えかねて庵を出てあたりを眺めると、どこも同じように寂しい秋の夕暮れだった。|山里の庵から出て見渡す、夕暮れの寂しい秋景色。「秋の夕暮れ」は寂しさの代表的な風景。
+71|夕されば 門田の稲葉 おとづれて|蘆のまろやに 秋風ぞ吹く|ゆふされば かどたのいなば おとづれて|あしのまろやに あきかぜぞふく|大納言経信|だいなごんつねのぶ|夕方になると、家の前の田の稲の葉をそよそよと鳴らし、蘆ぶきの粗末な小屋に秋風が吹いてくる。|田園の山荘で詠んだ叙景歌。実った稲穂が風に揺れる、のどかな秋の夕暮れ。
+72|音に聞く 高師の浜の あだ波は|かけじや袖の ぬれもこそすれ|おとにきく たかしのはまの あだなみは|かけじやそでの ぬれもこそすれ|祐子内親王家紀伊|ゆうしないしんのうけのきい|噂に高い高師の浜のいたずらな波はかぶらないようにしましょう。袖がぬれては大変ですから。（浮気者と評判のあなたに思いをかけたら、涙で袖がぬれるでしょう）|歌合で若い男性の恋の歌に切り返した、年配の作者の機知の歌。「たかし（高師・高し）」の掛詞。
+73|高砂の 尾の上の桜 咲きにけり|外山の霞 たたずもあらなむ|たかさごの をのへのさくら さきにけり|とやまのかすみ たたずもあらなむ|権中納言匡房|ごんちゅうなごんまさふさ|遠くの高い山の峰に桜が咲いた。手前の低い山の霞よ、どうか立たないでおくれ。桜が見えなくなるから。|遠景の山桜と手前の山の霞という、奥行きのある春景色。高砂はここでは「高い山」の意味。
+74|憂かりける 人を初瀬の 山おろしよ|はげしかれとは 祈らぬものを|うかりける ひとをはつせの やまおろしよ|はげしかれとは いのらぬものを|源俊頼朝臣|みなもとのとしよりあそん|つれないあの人がなびくよう初瀬の観音に祈ったのに。初瀬の山おろしの風よ、お前のように冷たく激しくなれとは祈らなかったのに。|長谷寺（初瀬）に恋の成就を祈ったのに、相手はますます冷たくなった。山から吹き下ろす激しい風の情景。
+75|契りおきし させもが露を 命にて|あはれ今年の 秋もいぬめり|ちぎりおきし させもがつゆを いのちにて|あはれことしの あきもいぬめり|藤原基俊|ふじわらのもととし|お約束くださった「させも草」の露のような言葉を命と頼んで待っていたのに、ああ、今年の秋も過ぎ去っていくようだ。|息子の出世を頼んだのに約束が果たされなかった親の嘆き。秋の終わりの寂しさと重なる。
+76|わたの原 漕ぎ出でて見れば 久方の|雲居にまがふ 沖つ白波|わたのはら こぎいでてみれば ひさかたの|くもゐにまがふ おきつしらなみ|法性寺入道前関白太政大臣|ほっしょうじにゅうどうさきのかんぱくだいじょうだいじん|大海原に舟を漕ぎ出して眺めると、はるか沖の白波が空の雲と見分けがつかないほどだ。|青い海と空が水平線で溶け合い、白波と白雲が重なる壮大な海の情景。百人一首で一番長い作者名。
+77|瀬をはやみ 岩にせかるる 滝川の|われても末に 逢はむとぞ思ふ|せをはやみ いはにせかるる たきがはの|われてもすゑに あはむとぞおもふ|崇徳院|すとくいん|川の流れが速いので岩にせき止められた急流が二つに分かれても、また先で一つになるように、今は別れてもいつか必ずあなたに会おうと思う。|岩に当たって割れる急流の勢いに、強い恋心を重ねた。保元の乱で讃岐に流された悲劇の天皇。
+78|淡路島 かよふ千鳥の 鳴く声に|幾夜寝覚めぬ 須磨の関守|あはぢしま かよふちどりの なくこゑに|いくよねざめぬ すまのせきもり|源兼昌|みなもとのかねまさ|淡路島から通ってくる千鳥の鳴く声に、須磨の関所の番人は幾晩目を覚ましたことだろう。|冬の須磨の浜辺、海を渡る千鳥のもの悲しい声。『源氏物語』須磨の巻の世界を思わせる。
+79|秋風に たなびく雲の 絶え間より|もれ出づる月の 影のさやけさ|あきかぜに たなびくくもの たえまより|もれいづるつきの かげのさやけさ|左京大夫顕輔|さきょうのだいぶあきすけ|秋風に吹かれてたなびく雲の切れ間から、もれ出てくる月の光の、なんと澄みきって明るいことか。|流れる雲の隙間からさっと差す月光。秋の夜空の澄んだ美しさを素直に詠んだ叙景歌。
+80|長からむ 心も知らず 黒髪の|乱れて今朝は ものをこそ思へ|ながからむ こころもしらず くろかみの|みだれてけさは ものをこそおもへ|待賢門院堀河|たいけんもんいんのほりかわ|いつまでも変わらないというあなたの心もわからず、寝乱れた黒髪のように心も乱れて、今朝はもの思いにふけっています。|恋人と別れた朝の歌。乱れた長い黒髪に、不安に揺れる心を重ねた艶やかな歌。
+81|ほととぎす 鳴きつる方を 眺むれば|ただ有明の 月ぞ残れる|ほととぎす なきつるかたを ながむれば|ただありあけの つきぞのこれる|後徳大寺左大臣|ごとくだいじのさだいじん|ほととぎすが鳴いた方を眺めると、その姿はなく、ただ明け方の月が空に残っているだけだった。|初夏の夜明け、ほととぎすの初音を待ち明かした情景。声から姿へ、そして月へと視線が移る。
+82|思ひわび さても命は あるものを|憂きにたへぬは 涙なりけり|おもひわび さてもいのちは あるものを|うきにたへぬは なみだなりけり|道因法師|どういんほうし|つれない人を思い悩んでも、それでも命はこうして持ちこたえているのに、つらさに耐えきれずこぼれ落ちるのは涙だった。|恋の苦しみの中、命は続くのに涙は止められないという嘆き。作者は高齢になっても歌に熱心だった。
+83|世の中よ 道こそなけれ 思ひ入る|山の奥にも 鹿ぞ鳴くなる|よのなかよ みちこそなけれ おもひいる|やまのおくにも しかぞなくなる|皇太后宮大夫俊成|こうたいごうぐうのだいぶしゅんぜい|世の中というのは、つらさから逃れる道はないのだなあ。思いつめて分け入った山の奥でも、鹿が悲しげに鳴いている。|世を捨てようと入った山奥でも、鹿の声が悲しく響く。百人一首を選んだ藤原定家の父。
+84|ながらへば またこのごろや しのばれむ|憂しと見し世ぞ 今は恋しき|ながらへば またこのごろや しのばれむ|うしとみしよぞ いまはこひしき|藤原清輔朝臣|ふじわらのきよすけあそん|生きながらえたら、つらい今の日々も懐かしく思い出されるのだろうか。つらいと思っていた昔が、今では恋しいのだから。|時がたてば苦しみも懐かしくなる、という人生の真理を詠んだ歌。
+85|夜もすがら もの思ふころは 明けやらで|閨のひまさへ つれなかりけり|よもすがら ものおもふころは あけやらで|ねやのひまさへ つれなかりけり|俊恵法師|しゅんえほうし|一晩中つれない人を思い悩むこのごろは、なかなか夜が明けず、寝室の戸の隙間さえ光を通さず冷たく思われる。|男性が女性の立場で詠んだ歌。来ない恋人を待ち、早く朝の光が差してほしいと願う長い夜。
+86|嘆けとて 月やはものを 思はする|かこち顔なる わが涙かな|なげけとて つきやはものを おもはする|かこちがほなる わがなみだかな|西行法師|さいぎょうほうし|嘆けと言って月が私に物思いをさせるのだろうか、いやそうではない。それなのに、月のせいにするように流れる私の涙だなあ。|本当は恋のせいなのに、月を見ていると涙がこぼれる。旅と月を愛した歌人・西行の歌。
+87|村雨の 露もまだひぬ まきの葉に|霧たちのぼる 秋の夕暮れ|むらさめの つゆもまだひぬ まきのはに|きりたちのぼる あきのゆふぐれ|寂蓮法師|じゃくれんほうし|にわか雨が通り過ぎ、その露もまだ乾かない杉や檜の葉のあたりに、霧が白く立ちのぼってくる秋の夕暮れよ。|雨上がりの山の静かな夕暮れ。しっとりとした水墨画のような情景。
+88|難波江の 蘆のかりねの ひとよゆゑ|みをつくしてや 恋ひわたるべき|なにはえの あしのかりねの ひとよゆゑ|みをつくしてや こひわたるべき|皇嘉門院別当|こうかもんいんのべっとう|難波の入り江の蘆の刈り根の一節のように短い、旅先での一夜の仮寝のために、私は身を尽くして一生恋し続けなければならないのか。|「かりね（刈り根・仮寝）」「ひとよ（一節・一夜）」「みをつくし」など掛詞が多い技巧的な歌。
+89|玉の緒よ 絶えなば絶えね ながらへば|忍ぶることの 弱りもぞする|たまのをよ たえなばたえね ながらへば|しのぶることの よわりもぞする|式子内親王|しょくしないしんのう|私の命よ、絶えるなら絶えてしまえ。このまま生きながらえたら、恋を秘める心が弱って人に知られてしまうから。|「玉の緒」は命のこと。秘めた恋の苦しさを激しく詠んだ。後白河天皇の皇女。
+90|見せばやな 雄島のあまの 袖だにも|ぬれにぞぬれし 色はかはらず|みせばやな をじまのあまの そでだにも|ぬれにぞぬれし いろはかはらず|殷富門院大輔|いんぷもんいんのたいふ|涙で色が変わってしまった私の袖をあなたに見せたい。雄島の漁師の袖でさえ、ひどく濡れても色は変わらないのに。|松島の雄島で潮に濡れる漁師の袖と比べ、恋の涙の激しさを訴えた歌。
+91|きりぎりす 鳴くや霜夜の さむしろに|衣かたしき ひとりかも寝む|きりぎりす なくやしもよの さむしろに|ころもかたしき ひとりかもねむ|後京極摂政前太政大臣|ごきょうごくせっしょうさきのだいじょうだいじん|こおろぎが鳴く霜の降りる寒い夜に、むしろの上に自分の衣だけを敷いて、ひとりさびしく寝るのだろうか。|「きりぎりす」は今のこおろぎ。晩秋の冷え込む夜、独り寝の寂しさ。3番の人麻呂の歌を踏まえる。
+92|わが袖は 潮干に見えぬ 沖の石の|人こそ知らね かわく間もなし|わがそでは しほひにみえぬ おきのいしの|ひとこそしらね かわくまもなし|二条院讃岐|にじょういんのさぬき|私の袖は、引き潮の時にも見えない沖の石のように、人は知らないけれど、涙で乾く暇もない。|海の底に沈んで決して乾かない石に、人知れず泣き続ける恋心を重ねた。
+93|世の中は 常にもがもな 渚漕ぐ|あまの小舟の 綱手かなしも|よのなかは つねにもがもな なぎさこぐ|あまのをぶねの つなでかなしも|鎌倉右大臣|かまくらのうだいじん|世の中はいつまでも変わらずにあってほしい。渚を漕いでいく漁師の小舟が綱で引かれていく様子は、しみじみと心にしみる。|鎌倉幕府3代将軍・源実朝の歌。浜辺ののどかな日常に、無常への思いを重ねた。
+94|み吉野の 山の秋風 さ夜更けて|ふるさと寒く 衣うつなり|みよしのの やまのあきかぜ さよふけて|ふるさとさむく ころもうつなり|参議雅経|さんぎまさつね|吉野の山から秋風が吹き下ろし、夜が更けると、かつて都があったこの里は寒々として、衣を打つ砧の音が聞こえてくる。|砧（きぬた）は布を打って柔らかくする道具。寒い秋の夜に響く音が寂しさを誘う。
+95|おほけなく うき世の民に おほふかな|わが立つ杣に 墨染の袖|おほけなく うきよのたみに おほふかな|わがたつそまに すみぞめのそで|前大僧正慈円|さきのだいそうじょうじえん|身の程知らずではあるが、つらい世の中を生きる人々を、比叡山に住む私の墨染めの僧衣の袖で覆って守ってあげよう。|若き僧侶が仏法で人々を救おうとする決意を詠んだ歌。「杣」は比叡山のこと。
+96|花さそふ 嵐の庭の 雪ならで|ふりゆくものは わが身なりけり|はなさそふ あらしのにはの ゆきならで|ふりゆくものは わがみなりけり|入道前太政大臣|にゅうどうさきのだいじょうだいじん|嵐が花を誘って散らす庭は雪が降ったように白い。でも本当に古りゆく（老いていく）のは、花ではなくわが身なのだ。|「ふり（降り・古り）」の掛詞。桜吹雪の華やかな庭で、自分の老いを感じるしみじみとした歌。
+97|来ぬ人を まつほの浦の 夕なぎに|焼くや藻塩の 身もこがれつつ|こぬひとを まつほのうらの ゆふなぎに|やくやもしほの みもこがれつつ|権中納言定家|ごんちゅうなごんさだいえ|いくら待っても来ない人を待つ私は、松帆の浦の夕なぎの時に焼く藻塩のように、身も焦がれるほど恋しく思っている。|淡路島の松帆の浦。風がやんだ夕方、海藻を焼いて塩をつくる煙が立ちのぼる。百人一首の撰者・藤原定家自身の歌。
+98|風そよぐ ならの小川の 夕暮れは|みそぎぞ夏の しるしなりける|かぜそよぐ ならのをがはの ゆふぐれは|みそぎぞなつの しるしなりける|従二位家隆|じゅにいいえたか|風がならの葉をそよがせる、ならの小川の夕暮れは、もう秋のように涼しい。夏越のみそぎをしていることだけが、まだ夏である証拠だ。|京都・上賀茂神社の御手洗川。六月末の夏越の祓の夕方、涼しい風が吹く情景。
+99|人もをし 人も恨めし あぢきなく|世を思ふゆゑに もの思ふ身は|ひともをし ひともうらめし あぢきなく|よをおもふゆゑに ものおもふみは|後鳥羽院|ごとばいん|人がいとおしくも、また恨めしくも思われる。思うようにならないこの世を思うために、あれこれと思い悩む私には。|朝廷と鎌倉幕府の対立に悩む天皇の心。のちに承久の乱を起こし、隠岐へ流された。
+100|ももしきや 古き軒端の しのぶにも|なほあまりある 昔なりけり|ももしきや ふるきのきばの しのぶにも|なほあまりある むかしなりけり|順徳院|じゅんとくいん|宮中の古びた軒端に生えるしのぶ草を見るにつけても、いくら偲んでも偲びきれない、栄えていた昔の御代であることよ。|武士の世になり衰えた朝廷を嘆く歌。「しのぶ（忍草・偲ぶ）」の掛詞。父・後鳥羽院とともに承久の乱で佐渡へ流された。`;
+const KIM="あきの,はるす,あし,たご,おく,かさ,あまの,わがい,はなの,これ,わたのはらや,あまつ,つく,みち,きみがためは,たち,ちは,す,なにはが,わび,いまこ,ふ,つき,この,なにし,をぐ,みかの,やまざ,こころあ,ありあ,あさぼらけあ,やまが,ひさ,たれ,ひとは,なつ,しら,わすら,あさぢ,しの,こひ,ちぎりき,あひ,あふ,あはれ,ゆら,やへ,かぜを,みかき,きみがためを,かく,あけ,なげき,わすれ,たき,あらざ,め,ありま,やす,おほえ,いに,よを,いまは,あさぼらけう,うら,もろ,はるの,こころに,あらし,さ,ゆふ,おと,たか,うか,ちぎりお,わたのはらこ,せ,あはぢ,あきか,ながか,ほ,おも,よのなかよ,ながら,よも,なげけ,む,なにはえ,たま,みせ,きり,わがそ,よのなかは,みよ,おほけ,はなさ,こぬ,かぜそ,ひとも,もも".split(",");
+const GROUPS={blue:[3,5,6,12,14,24,30,31,50,57,61,62,69,70,74,75,76,82,91,100],pink:[1,4,13,16,22,28,34,40,48,51,58,65,66,72,73,80,83,84,86,97],yellow:[2,7,10,18,32,33,37,39,46,47,55,60,78,79,81,85,87,89,94,96],green:[8,9,11,15,17,20,23,26,29,35,36,38,41,42,54,59,68,71,92,93],orange:[19,21,25,27,43,44,45,49,52,53,56,63,64,67,77,88,90,95,98,99]};
+const CNAME={blue:"青",pink:"桃",yellow:"黄",green:"緑",orange:"橙"};
+const colorOf={};for(const c in GROUPS)for(const n of GROUPS[c])colorOf[n]=c;
+const P=RAW.trim().split("\n").map(l=>{const a=l.split("|");const n=+a[0];return{n,k:a[1],s:a[2],kk:a[3],sk:a[4],au:a[5],auk:a[6],m:a[7],sc:a[8],c:colorOf[n],ki:KIM[n-1]}});
+const byN=n=>P[n-1];
+const VIEWS=[["practice","練習"],["quiz","四択"],["kimari","決まり字"],["list","一覧"],["saved","苦手"]];
+const FILTERS=[["all","全百首"],["blue","青"],["pink","桃"],["yellow","黄"],["green","緑"],["orange","橙"],["saved","苦手のみ"]];
+const S={view:"practice",filter:"all",deck:[],i:0,shown:false,ans:null,choices:[],q:""};
+let saved=new Set();
+const LK="hyakunin-saved";
+try{const v=JSON.parse(localStorage.getItem(LK)||"[]");if(Array.isArray(v))saved=new Set(v.filter(x=>x>=1&&x<=100))}catch(e){}
+try{const f=localStorage.getItem("hyakunin-filter");if(FILTERS.some(x=>x[0]===f))S.filter=f}catch(e){}
+let ref=null,writing=false,dirty=false;
+async function flush(){if(!ref||writing)return;writing=true;dirty=false;try{await ref.set({saved:[...saved].sort((a,b)=>a-b)})}catch(e){}writing=false;if(dirty)flush()}
+function persist(){try{localStorage.setItem(LK,JSON.stringify([...saved]))}catch(e){}dirty=true;flush()}
+function toggleSave(n,on){if(on===undefined)on=!saved.has(n);on?saved.add(n):saved.delete(n);persist()}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pool=()=>S.filter==="all"?P:S.filter==="saved"?P.filter(p=>saved.has(p.n)):P.filter(p=>p.c===S.filter);
+function newDeck(){S.deck=shuffle(pool().map(p=>p.n));S.i=0;S.shown=false;S.ans=null;makeChoices()}
+function makeChoices(){const n=S.deck[S.i];if(!n){S.choices=[];return}const pl=pool().length>=4?pool():P;const others=shuffle(pl.filter(p=>p.n!==n).map(p=>p.n)).slice(0,3);S.choices=shuffle([n,...others])}
+const cur=()=>byN(S.deck[S.i]);
+function next(){S.i++;if(S.i>=S.deck.length){S.deck=shuffle(S.deck);S.i=0}S.shown=false;S.ans=null;makeChoices();render();window.scrollTo({top:0})}
+const cv=c=>`var(--${c})`;
+const toriText=s=>{const t=s.replace(/\s/g,"");const cols=[];for(let i=0;i<t.length;i+=5)cols.push(t.slice(i,i+5));return cols.join("\n")};
+function yomi(p,full){const ks=p.k.split(" ");const ss=p.s.split(" ");return `<div class="yomi" style="--c:${cv(p.c)}"><span class="no">${p.n}</span>${ks.map(x=>`<span>${x}</span>`).join("")}${full?ss.map(x=>`<span class="shimo">${x}</span>`).join(""):""}<span class="au">${p.au}</span></div>`}
+const kanaHL=p=>{const t=p.kk;let cnt=0,out="";for(const ch of t){if(ch!==" "&&cnt<p.ki.length){out+=`<span class="kimari">${ch}</span>`;cnt++}else out+=ch}return out};
+const star=n=>`<button class="star" data-star="${n}" aria-pressed="${saved.has(n)}" aria-label="苦手に保存">${saved.has(n)?"★":"☆"}</button>`;
+const meaning=(p,open)=>`<details${open?" open":""}><summary>意味・情景を見る</summary><p><span class="lbl">現代語訳</span>${p.m}</p><p><span class="lbl">情景・背景</span>${p.sc}</p><p><a href="#poem-${p.n}">詳しいページへ →</a></p></details>`;
+const meta=()=>`<div class="meta"><span>${FILTERS.find(f=>f[0]===S.filter)[1]}　${S.i+1} / ${S.deck.length}</span><button class="btn" data-act="shuffle" style="flex:none;min-height:40px;padding:6px 14px">シャッフル</button></div>`;
+function emptyMsg(){return S.filter==="saved"?`<div class="empty">苦手はまだありません。<br>練習で「まだ」を押すか、☆で保存するとここに集まります。</div>`:`<div class="empty">歌がありません</div>`}
+function vPractice(){const p=cur();if(!p)return emptyMsg();
+return meta()+`<div class="stage">${yomi(p,S.shown)}<div class="side"><div style="display:flex;justify-content:space-between;align-items:center"><div class="kana">${kanaHL(p)}</div>${star(p.n)}</div>
+${S.shown?`<div class="reveal"><div class="toris" style="grid-template-columns:minmax(0,120px)"><div class="tori big" style="--c:${cv(p.c)}"><span>${toriText(p.sk)}</span></div></div><div class="mincho" style="font-size:20px">${p.s}</div><div class="kana">${p.sk}</div>
+<div class="btns"><button class="btn shu" data-act="again">まだ（苦手へ）</button><button class="btn solid" data-act="got">覚えた</button></div>${meaning(p)}</div>`
+:`<p class="kana" style="margin:0">下の句を思い出してから、めくってください。</p><div class="btns"><button class="btn solid" data-act="show">下の句を見る</button></div>`}</div></div>`}
+function vQuiz(kim){const p=cur();if(!p)return emptyMsg();const done=S.ans!==null;
+const prompt=kim?`<div><span class="lbl">決まり字</span><div class="prompt-k">${p.ki}</div>${done?`<div class="mincho" style="font-size:19px">${p.k}</div>`:""}</div>`:yomi(p,false);
+const cards=S.choices.map(n=>{const q=byN(n);let cl="tori";if(done){if(n===p.n)cl+=" right";else cl+=" wrong";if(n===S.ans)cl+=" picked"}return `<button class="${cl}" data-pick="${n}" style="--c:${cv(q.c)}" ${done?"disabled":""} aria-label="${q.sk}"><span>${toriText(q.sk)}</span></button>`}).join("");
+return meta()+`<div class="stage">${prompt}<div class="side"><div style="display:flex;justify-content:space-between;align-items:center"><span class="kana">${kim?"この決まり字の札はどれ？":"下の句の札はどれ？"}</span>${star(p.n)}</div><div class="toris">${cards}</div>
+${done?`<div class="reveal"><div class="fb ${S.ans===p.n?"ok":"ng"}">${S.ans===p.n?"正解！":"ざんねん。苦手に追加しました"}</div><div class="mincho" style="font-size:19px">${p.k}　${p.s}</div><div class="kana">${kanaHL(p)}　${p.sk}</div><div class="btns"><button class="btn solid" data-act="next">次へ</button></div>${meaning(p)}</div>`:""}</div></div>`}
+function rows(list){if(!list.length)return "";return `<div class="list">${list.map(p=>`<div class="item"><a class="row" href="#poem-${p.n}" style="--c:${cv(p.c)};text-decoration:none;color:inherit"><span class="num">${p.n}</span><span class="dot"></span><span class="t">${p.k}<small>${p.s}・${p.au}</small></span></a>${star(p.n)}</div>`).join("")}</div>`}
+function vList(){const q=S.q.trim();let l=pool();if(q)l=l.filter(p=>(p.k+p.s+p.kk+p.sk+p.au+p.auk).replace(/\s/g,"").includes(q.replace(/\s/g,"")));
+return `<input class="search" id="q" type="search" placeholder="歌・よみ・作者で検索" value="${S.q.replace(/"/g,"&quot;")}"><div class="meta"><span>${l.length}首</span></div>${rows(l)||emptyMsg()}`}
+function vSaved(){const l=P.filter(p=>saved.has(p.n));
+return `<div class="meta"><span>苦手 ${l.length}首</span></div>${l.length?`<div class="btns" style="margin-bottom:16px"><button class="btn solid" data-go="practice">苦手だけ練習</button><button class="btn" data-go="quiz">苦手だけ四択</button><button class="btn" data-go="kimari">苦手だけ決まり字</button></div>`:""}${rows(l)||`<div class="empty">苦手はまだありません。<br>練習で「まだ」を押す、四択で間違える、または☆を押すとここに保存されます。</div>`}`}
+function vDetail(n){const p=byN(n);
+return `<div class="nav"><a class="btn" href="#list" style="text-decoration:none;display:flex;align-items:center">← 一覧</a><span style="display:flex;gap:8px">${n>1?`<a class="btn" href="#poem-${n-1}" style="text-decoration:none;display:flex;align-items:center">‹ ${n-1}</a>`:""}${n<100?`<a class="btn" href="#poem-${n+1}" style="text-decoration:none;display:flex;align-items:center">${n+1} ›</a>`:""}</span></div>
+<div class="detail">${yomi(p,true)}<div class="info"><div style="display:flex;justify-content:space-between;align-items:start;gap:8px"><div><span class="lbl">${p.n}番・${CNAME[p.c]}札</span><h2>${p.au}</h2><span class="kana">${p.auk}</span></div>${star(p.n)}</div>
+<section><span class="lbl">よみ（決まり字は赤）</span><p>${kanaHL(p)}<br>${p.sk}</p></section>
+<section><span class="lbl">決まり字</span><p class="kimari" style="font-size:22px">${p.ki}<span style="color:var(--sub);font-size:14px;font-weight:400">（${p.ki.length}字決まり）</span></p></section>
+<section><span class="lbl">現代語訳</span><p>${p.m}</p></section>
+<section><span class="lbl">情景・背景</span><p>${p.sc}</p></section></div></div>`}
+const main=document.getElementById("main");
+function render(){const h=location.hash.slice(1);const pm=/^poem-(\d{1,3})$/.exec(h);
+const v=pm&&+pm[1]>=1&&+pm[1]<=100?"detail":VIEWS.some(x=>x[0]===h)?h:"practice";
+if(v!=="detail"&&v!==S.view){S.view=v;if(v!=="list"&&v!=="saved"){S.shown=false;S.ans=null}}
+document.getElementById("tabs").innerHTML=VIEWS.map(([k,l])=>`<a class="tab" href="#${k}" aria-current="${v===k||(v==="detail"&&k==="list")}" style="text-decoration:none">${l}${k==="saved"?`<span class="n">${saved.size}</span>`:""}</a>`).join("");
+const showChips=["practice","quiz","kimari","list"].includes(v);
+document.getElementById("chips").innerHTML=showChips?FILTERS.map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${S.filter===k}">${GROUPS[k]?`<i style="background:${cv(k)}"></i>`:k==="saved"?"★":""}${l}</button>`).join(""):"";
+main.innerHTML=v==="practice"?vPractice():v==="quiz"?vQuiz(false):v==="kimari"?vQuiz(true):v==="list"?vList():v==="saved"?vSaved():vDetail(+pm[1]);
+if(v==="list"){const q=document.getElementById("q");q.oninput=()=>{S.q=q.value;const pos=q.selectionStart;render();const q2=document.getElementById("q");q2.focus();try{q2.setSelectionRange(pos,pos)}catch(e){}}}}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-f],[data-act],[data-pick],[data-star],[data-go]");if(!t)return;
+if(t.dataset.f){S.filter=t.dataset.f;try{localStorage.setItem("hyakunin-filter",S.filter)}catch(x){}newDeck();render();return}
+if(t.dataset.star){const n=+t.dataset.star;toggleSave(n);render();return}
+if(t.dataset.go){S.filter="saved";newDeck();if(location.hash==="#"+t.dataset.go)render();else location.hash=t.dataset.go;return}
+if(t.dataset.pick){const n=+t.dataset.pick;S.ans=n;if(n!==cur().n)toggleSave(cur().n,true);render();return}
+const a=t.dataset.act;
+if(a==="show"){S.shown=true;render()}
+else if(a==="again"){toggleSave(cur().n,true);next()}
+else if(a==="got"){if(saved.has(cur().n))toggleSave(cur().n,false);next()}
+else if(a==="next")next();
+else if(a==="shuffle"){newDeck();render()}});
+document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;if(S.view==="practice"&&(e.key===" "||e.key==="Enter")&&!S.shown&&cur()&&!location.hash.startsWith("#poem")){e.preventDefault();S.shown=true;render()}});
+window.addEventListener("hashchange",()=>{render();window.scrollTo({top:0})});
+newDeck();render();
+(async()=>{try{const c=window.claude;if(!c||!c.use)return;const db=await c.use("db");const user=await c.use("user");if(!db||!user)return;const id=await user.id();if(!id)return;
+ref=db.collection("data/users/"+id).doc("state");const snap=await ref.get();
+if(snap.exists){const d=snap.data();const remote=Array.isArray(d.saved)?d.saved.filter(x=>Number.isInteger(x)&&x>=1&&x<=100):[];const before=saved.size;for(const x of remote)saved.add(x);try{localStorage.setItem(LK,JSON.stringify([...saved]))}catch(e){}if(saved.size!==remote.length)flush();if(saved.size!==before){if(S.filter==="saved")newDeck();render()}}
+else if(saved.size)flush()}catch(e){ref=null}})();
+}
+</script>
+</body>
+</html>
