@@ -39,6 +39,8 @@ main{max-width:980px;margin:0 auto;padding:20px max(16px,4vw) 60px}
 .yomi{position:relative;background:var(--paper);border:10px solid var(--c);border-radius:10px;padding:22px 20px;writing-mode:vertical-rl;font:500 27px/1.75 "Zen Old Mincho",serif;height:340px;display:flex;flex-direction:column;gap:6px;justify-self:center;box-shadow:0 2px 0 var(--line)}
 .yomi .au{font:400 15px/1.6 "Zen Kaku Gothic New",sans-serif;color:var(--sub);margin-block-start:auto;padding-block-start:14px;text-align:end}
 .yomi .shimo{color:var(--c)}
+.yomi.rb{gap:12px}
+.yomi rt{font:500 .46em/1 "Zen Kaku Gothic New",sans-serif;color:var(--sub)}
 .yomi .no{position:absolute;writing-mode:horizontal-tb;top:-6px;left:-6px;background:var(--c);color:#fff;font:700 13px/1 "Zen Kaku Gothic New",sans-serif;padding:5px 7px;border-radius:0 0 8px 0}
 @media(max-width:420px){.yomi{font-size:23px;height:300px;padding:18px 14px}}
 .side{display:grid;gap:14px;align-content:start}
@@ -203,6 +205,10 @@ const CNAME={blue:"青",pink:"桃",yellow:"黄",green:"緑",orange:"橙"};
 const colorOf={};for(const c in GROUPS)for(const n of GROUPS[c])colorOf[n]=c;
 const P=RAW.trim().split("\n").map(l=>{const a=l.split("|");const n=+a[0];return{n,k:a[1],s:a[2],kk:a[3],sk:a[4],au:a[5],auk:a[6],m:a[7],sc:a[8],c:colorOf[n],ki:KIM[n-1]}});
 const byN=n=>P[n-1];
+const RUBYFIX={39:"浅茅生(あさぢふ)の 小野(をの)の篠原(しのはら) しのぶれど"};
+const KJ=/[\u4e00-\u9fff々]+|[^\u4e00-\u9fff々]+/g,isK=c=>/[\u4e00-\u9fff々]/.test(c);
+function align(k,r){const ks=k.split(" "),rs=r.split(" ");if(ks.length!==rs.length)return k;return ks.map((ph,i)=>{const segs=ph.match(KJ);let re="^";for(const m of segs)re+=isK(m[0])?"(.+?)":m.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");const mm=rs[i].match(new RegExp(re+"$"));if(!mm)return ph;let j=1;return segs.map(m=>isK(m[0])?m+"("+mm[j++]+")":m).join("")}).join(" ")}
+const rubyKami=p=>(RUBYFIX[p.n]||align(p.k,p.kk)).replace(/([\u4e00-\u9fff々]+)\(([^)]+)\)/g,"<ruby>$1<rt>$2</rt></ruby>");
 const VIEWS=[["practice","練習"],["quiz","四択"],["kimari","決まり字"],["list","一覧"],["saved","苦手"]];
 const FILTERS=[["all","全百首"],["blue","青"],["pink","桃"],["yellow","黄"],["green","緑"],["orange","橙"],["saved","苦手のみ"]];
 const S={view:"practice",filter:"all",deck:[],i:0,shown:false,ans:null,choices:[],q:""};
@@ -222,7 +228,7 @@ const cur=()=>byN(S.deck[S.i]);
 function next(){S.i++;if(S.i>=S.deck.length){S.deck=shuffle(S.deck);S.i=0}S.shown=false;S.ans=null;makeChoices();render();window.scrollTo({top:0})}
 const cv=c=>`var(--${c})`;
 const toriText=s=>{const t=s.replace(/\s/g,"");const cols=[];for(let i=0;i<t.length;i+=5)cols.push(t.slice(i,i+5));return cols.join("\n")};
-function yomi(p,full){const ks=p.k.split(" ");const ss=p.s.split(" ");return `<div class="yomi" style="--c:${cv(p.c)}"><span class="no">${p.n}</span>${ks.map(x=>`<span>${x}</span>`).join("")}${full?ss.map(x=>`<span class="shimo">${x}</span>`).join(""):""}<span class="au">${p.au}</span></div>`}
+function yomi(p,full,rb){const ks=(rb?rubyKami(p):p.k).split(" ");const ss=p.s.split(" ");return `<div class="yomi${rb?" rb":""}" style="--c:${cv(p.c)}"><span class="no">${p.n}</span>${ks.map(x=>`<span>${x}</span>`).join("")}${full?ss.map(x=>`<span class="shimo">${x}</span>`).join(""):""}<span class="au">${p.au}</span></div>`}
 const kanaHL=p=>{const t=p.kk;let cnt=0,out="";for(const ch of t){if(ch!==" "&&cnt<p.ki.length){out+=`<span class="kimari">${ch}</span>`;cnt++}else out+=ch}return out};
 const star=n=>`<button class="star" data-star="${n}" aria-pressed="${saved.has(n)}" aria-label="苦手に保存">${saved.has(n)?"★":"☆"}</button>`;
 const meaning=(p,open)=>`<details${open?" open":""}><summary>意味・情景を見る</summary><p><span class="lbl">現代語訳</span>${p.m}</p><p><span class="lbl">情景・背景</span>${p.sc}</p><p><a href="#poem-${p.n}">詳しいページへ →</a></p></details>`;
@@ -234,7 +240,7 @@ ${S.shown?`<div class="reveal"><div class="toris" style="grid-template-columns:m
 <div class="btns"><button class="btn shu" data-act="again">まだ（苦手へ）</button><button class="btn solid" data-act="got">覚えた</button></div>${meaning(p)}</div>`
 :`<p class="kana" style="margin:0">下の句を思い出してから、めくってください。</p><div class="btns"><button class="btn solid" data-act="show">下の句を見る</button></div>`}</div></div>`}
 function vQuiz(kim){const p=cur();if(!p)return emptyMsg();const done=S.ans!==null;
-const prompt=kim?`<div><span class="lbl">決まり字</span><div class="prompt-k">${p.ki}</div>${done?`<div class="mincho" style="font-size:19px">${p.k}</div>`:""}</div>`:yomi(p,false);
+const prompt=kim?`<div><span class="lbl">決まり字</span><div class="prompt-k">${p.ki}</div>${done?`<div class="mincho" style="font-size:19px">${p.k}</div>`:""}</div>`:yomi(p,false,true);
 const cards=S.choices.map(n=>{const q=byN(n);let cl="tori";if(done){if(n===p.n)cl+=" right";else cl+=" wrong";if(n===S.ans)cl+=" picked"}return `<button class="${cl}" data-pick="${n}" style="--c:${cv(q.c)}" ${done?"disabled":""} aria-label="${q.sk}"><span>${toriText(q.sk)}</span></button>`}).join("");
 return meta()+`<div class="stage">${prompt}<div class="side"><div style="display:flex;justify-content:space-between;align-items:center"><span class="kana">${kim?"この決まり字の札はどれ？":"下の句の札はどれ？"}</span>${star(p.n)}</div><div class="toris">${cards}</div>
 ${done?`<div class="reveal"><div class="fb ${S.ans===p.n?"ok":"ng"}">${S.ans===p.n?"正解！":"ざんねん。苦手に追加しました"}</div><div class="mincho" style="font-size:19px">${p.k}　${p.s}</div><div class="kana">${kanaHL(p)}　${p.sk}</div><div class="btns"><button class="btn solid" data-act="next">次へ</button></div>${meaning(p)}</div>`:""}</div></div>`}
